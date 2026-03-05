@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Proyecto Integral</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{font-family:Arial;background:#f4f6f8;margin:0}
+header{
+    background:#2f3e46;
+    color:white;
+    padding:15px;
+    text-align:center;
+    position:relative;
+}
+.logo-izq{
+    position:absolute;
+    top:10px;
+    left:15px;
+    width:140px;
+}
+
+.logo-der{
+    position:absolute;
+    top:10px;
+    right:15px;
+    width:140px;
+}
+.section{background:white;width:90%;margin:20px auto;padding:20px;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+h3{border-bottom:2px solid #ccc;padding-bottom:5px}
+input{padding:6px;margin:5px;width:60%}
+button{padding:6px 12px;background:#52796f;color:white;border:none;cursor:pointer}
+button:hover{background:#354f52}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #ccc;padding:5px;text-align:center}
+pre{background:#eef1f3;padding:10px}
+canvas{margin-top:20px}
+
+
+#arbol{
+    margin-top:20px;
+    padding:15px;
+    background:#fafafa;
+    border-radius:6px;
+}
+
+#arbol ul{
+    list-style:none;
+    padding-left:20px;
+    position:relative;
+}
+
+#arbol ul::before{
+    content:"";
+    position:absolute;
+    top:0;
+    left:0;
+    border-left:2px solid #999;
+    height:100%;
+}
+
+#arbol li{
+    margin:8px 0;
+    padding-left:20px;
+    position:relative;
+}
+
+#arbol li::before{
+    content:"";
+    position:absolute;
+    top:12px;
+    left:0;
+    width:20px;
+    border-top:2px solid #999;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<img src="logo1.png" class="logo-izq">
+<h2>Bienvenido</h2>
+<h2>Proyecto De Probabilidad y Estadistica</h2>
+<img src="logo2.png" class="logo-der">
+</header>
+
+<div class="section">
+<h3>1. Estadística Descriptiva</h3>
+<p>Ingrese mínimo 20 datos separados por coma:</p>
+<input type="text" id="datos">
+<button onclick="calcular()">Calcular</button>
+
+<div id="resultados"></div>
+<table id="tabla"></table>
+
+<canvas id="histograma"></canvas>
+<canvas id="poligono"></canvas>
+<canvas id="ojiva"></canvas>
+<canvas id="pareto"></canvas>
+
+<h4>Diagrama de Tallo y Hoja</h4>
+<pre id="tallo"></pre>
+</div>
+
+<div class="section">
+<h3>2. Teoría de Conjuntos</h3>
+Conjunto A: <input type="text" id="A"><br>
+Conjunto B: <input type="text" id="B"><br>
+<button onclick="conjuntos()">Calcular</button>
+<div id="resConjuntos"></div>
+</div>
+
+<div class="section">
+<h3>3. Conteo y Probabilidad</h3>
+n: <input type="number" id="n"><br>
+r: <input type="number" id="r"><br>
+<button onclick="probabilidad()">Calcular</button>
+<div id="resProb"></div>
+
+<h4>Diagrama de Árbol</h4>
+<div id="arbol"></div>
+</div>
+
+<script>
+
+let charts=[];
+
+function calcular(){
+
+charts.forEach(c=>c.destroy());
+charts=[];
+
+let datos=document.getElementById("datos").value.split(",").map(Number);
+
+if(datos.length<20){alert("Ingrese mínimo 20 datos");return;}
+
+datos.sort((a,b)=>a-b);
+let n=datos.length;
+
+let suma=datos.reduce((a,b)=>a+b,0);
+let media=suma/n;
+let min=datos[0];
+let max=datos[n-1];
+let rango=max-min;
+let mediana=n%2==0?(datos[n/2-1]+datos[n/2])/2:datos[Math.floor(n/2)];
+
+let frecuencia={};
+datos.forEach(x=>frecuencia[x]=(frecuencia[x]||0)+1);
+
+let valores=Object.keys(frecuencia).map(Number).sort((a,b)=>a-b);
+let fiArray=[];
+let acumulada=0;
+let acumuladas=[];
+
+let tabla="<tr><th>Valor</th><th>fi</th><th>fr</th><th>Fi</th><th>Fr</th></tr>";
+
+valores.forEach(v=>{
+let fi=frecuencia[v];
+acumulada+=fi;
+fiArray.push(fi);
+acumuladas.push(acumulada);
+tabla+=`<tr><td>${v}</td><td>${fi}</td><td>${(fi/n).toFixed(3)}</td><td>${acumulada}</td><td>${(acumulada/n).toFixed(3)}</td></tr>`;
+});
+
+document.getElementById("tabla").innerHTML=tabla;
+
+let moda=valores.reduce((a,b)=>frecuencia[a]>frecuencia[b]?a:b);
+let varianza=datos.reduce((a,b)=>a+Math.pow(b-media,2),0)/n;
+let desviacion=Math.sqrt(varianza);
+
+document.getElementById("resultados").innerHTML=`
+Total: ${n}<br>
+Media: ${media.toFixed(2)}<br>
+Mediana: ${mediana}<br>
+Moda: ${moda}<br>
+Mínimo: ${min}<br>
+Máximo: ${max}<br>
+Rango: ${rango}<br>
+Varianza: ${varianza.toFixed(2)}<br>
+Desviación: ${desviacion.toFixed(2)}
+`;
+
+charts.push(new Chart(histograma,{type:"bar",data:{labels:valores,datasets:[{label:"Frecuencia",data:fiArray}]}}));
+charts.push(new Chart(poligono,{type:"line",data:{labels:valores,datasets:[{label:"Polígono",data:fiArray,fill:false}]}}));
+charts.push(new Chart(ojiva,{type:"line",data:{labels:valores,datasets:[{label:"Ojiva",data:acumuladas,fill:false}]}}));
+
+let ordenPareto=[...valores].sort((a,b)=>frecuencia[b]-frecuencia[a]);
+let paretoFi=ordenPareto.map(v=>frecuencia[v]);
+charts.push(new Chart(pareto,{type:"bar",data:{labels:ordenPareto,datasets:[{label:"Pareto",data:paretoFi}]}}));
+
+let tallos={};
+datos.forEach(num=>{
+let t=Math.floor(num/10);
+let hoja=num%10;
+if(!tallos[t])tallos[t]=[];
+tallos[t].push(hoja);
+});
+
+let salida="Tallo | Hojas\n----------------\n";
+Object.keys(tallos).sort((a,b)=>a-b).forEach(t=>{
+salida+=t+" | "+tallos[t].join(" ")+"\n";
+});
+document.getElementById("tallo").textContent=salida;
+}
+
+function conjuntos(){
+let A=document.getElementById("A").value.split(",");
+let B=document.getElementById("B").value.split(",");
+let union=[...new Set([...A,...B])];
+let inter=A.filter(x=>B.includes(x));
+let difAB=A.filter(x=>!B.includes(x));
+let difBA=B.filter(x=>!A.includes(x));
+document.getElementById("resConjuntos").innerHTML=`
+Unión: ${union}<br>
+Intersección: ${inter}<br>
+A-B: ${difAB}<br>
+B-A: ${difBA}
+`;
+}
+
+function factorial(n){return n<=1?1:n*factorial(n-1);}
+
+function probabilidad(){
+let n=Number(document.getElementById("n").value);
+let r=Number(document.getElementById("r").value);
+
+let perm=factorial(n)/factorial(n-r);
+let comb=factorial(n)/(factorial(r)*factorial(n-r));
+
+document.getElementById("resProb").innerHTML=`
+n!: ${factorial(n)}<br>
+Permutación: ${perm}<br>
+Combinación: ${comb}
+`;
+
+dibujarArbol(n,r);
+}
+
+function dibujarArbol(n,r){
+
+let contenedor=document.getElementById("arbol");
+contenedor.innerHTML="";
+
+let ulPrincipal=document.createElement("ul");
+
+for(let i=1;i<=n;i++){
+    let li=document.createElement("li");
+    li.textContent="Opción "+i;
+
+    let ulInterno=document.createElement("ul");
+
+    for(let j=1;j<=r;j++){
+        let liInterno=document.createElement("li");
+        liInterno.textContent="Resultado "+j;
+        ulInterno.appendChild(liInterno);
+    }
+
+    li.appendChild(ulInterno);
+    ulPrincipal.appendChild(li);
+}
+
+contenedor.appendChild(ulPrincipal);
+}
+
+</script>
+
+</body>
+</html>
